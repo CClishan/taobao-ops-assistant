@@ -23,7 +23,7 @@
 ## 安装
 
 ```bash
-git clone https://github.com/<your-name>/damopan-cli.git
+git clone https://github.com/YOUR_GITHUB_USER/damopan-cli.git
 cd damopan-cli
 chmod +x scripts/damopan.sh
 ```
