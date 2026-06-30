@@ -23,7 +23,7 @@
 ## 安装
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USER/damopan-cli.git
+git clone https://github.com/CClishan/alimama-dmp-cli.git
 cd damopan-cli
 chmod +x scripts/damopan.sh
 ```
