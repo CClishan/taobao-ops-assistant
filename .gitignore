@@ -16,3 +16,12 @@ response.*
 data.*
 exports/
 captures/
+
+.runtime/
+.python-packages/
+reports/
+*.xlsx
+!/tb/modules_manifest.json
+!/tb/platforms/alimama/fields.json
+!/tb/platforms/sycm/fields.json
+!/extension/unpacked/manifest.json

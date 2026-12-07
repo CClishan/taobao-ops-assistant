@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>店铺运营助手</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f4f7f6;
+      --white: #fff;
+      --ink: #162e28;
+      --quiet: #536861;
+      --line: #d9e4df;
+      --accent: #17674f;
+      --accent-hover: #10523e;
+      --soft: #eaf4ef;
+      --red: #a5332c;
+      --radius: 14px;
+      font: 15px/1.6 "Instrument Sans", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--ink);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--page); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px;
+      background: var(--white); font-size: 14px; font-weight: 650; text-decoration: none;
+      color: var(--ink); cursor: pointer;
+    }
+    button:hover, .button:hover { background: var(--soft); }
+    button:disabled { opacity: .54; cursor: default; }
+    .primary { background: var(--accent); color: white; border-color: var(--accent); }
+    .primary:hover { background: var(--accent-hover); }
+    .danger { color: var(--red); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    a:not(.button) { color: var(--accent-hover); text-underline-offset: 3px; }
+    p { margin: 0 0 12px; }
+    h1, h2, h3, h4 { line-height: 1.28; margin: 0; }
+    h1 { font-size: 20px; letter-spacing: -.015em; }
+    h2 { font-size: clamp(25px, 4vw, 36px); letter-spacing: -.025em; }
+    h3, h4 { font-size: 18px; }
+    .muted { color: var(--quiet); }
+    .small { font-size: 13px; }
+    .error { color: var(--red); }
+    .shell { width: min(100% - 48px, 1080px); margin-inline: auto; }
+    .masthead { border-bottom: 1px solid var(--line); background: var(--white); }
+    .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; }
+    .brand p { margin: 0; }
+    .tabs { display: flex; gap: 12px; overflow-x: auto; padding: 0 0 1px; }
+    .tabs button {
+      flex: 0 0 auto; background: transparent; border: 0; border-radius: 0;
+      border-bottom: 3px solid transparent; padding: 10px 13px 13px; color: var(--quiet); white-space: nowrap;
+    }
+    .tabs button[aria-selected=true] { border-color: var(--accent); color: var(--accent-hover); }
+    main { padding-block: 34px 60px; }
+    .heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .heading p, .card h3 + p { margin: 7px 0 0; }
+    .card, .result:not(:empty) { min-width: 0; overflow-wrap: anywhere; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .platform-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stack { display: grid; gap: 16px; }
+    .sycm-forms { align-items: start; }
+    .card > :last-child, .result > :last-child { margin-bottom: 0; }
+    .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+    .between { justify-content: space-between; }
+    .status { display: inline-flex; align-items: center; gap: 7px; }
+    .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #85968f; }
+    .status[data-state=ok] { color: var(--accent-hover); }
+    .status[data-state=ok]::before { background: var(--accent); }
+    .status[data-state=bad] { color: var(--red); }
+    .status[data-state=bad]::before { background: var(--red); }
+    .status-detail { min-height: 1.6em; margin: 10px 0 0; }
+    .clients, .log-list, .bullet { padding: 0; list-style: none; margin: 12px 0; }
+    .clients li, .log-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .clients li:last-child, .log-list li:last-child { border-bottom: 0; }
+    .bullet li { margin: 5px 0; }
+    .bullet li::before { content: "•"; color: var(--accent); margin-right: 7px; }
+    .path { margin: 12px 0; padding: 9px 11px; background: var(--page); border-radius: 7px; overflow-wrap: anywhere; }
+    .feedback { margin: 10px 0 0; }
+    .feedback:empty { display: none; }
+    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    label.field { display: grid; gap: 5px; min-width: 0; }
+    legend, .field > span { font-weight: 650; font-size: 14px; }
+    input:not([type=checkbox], [type=radio]), select, textarea {
+      min-width: 0; width: 100%; border: 1px solid #bbcfc5; border-radius: 8px;
+      background: var(--white); padding: 8px 10px;
+    }
+    input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+    textarea { resize: vertical; }
+    .form { display: grid; gap: 13px; margin-top: 14px; }
+    .dates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .sycm-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .checks label { display: inline-flex; align-items: center; gap: 5px; }
+    .ranges { display: flex; flex-wrap: wrap; gap: 8px; margin: 7px 0 12px; }
+    .ranges label { position: relative; cursor: pointer; }
+    .ranges input { position: absolute; opacity: 0; }
+    .ranges span { display: block; padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; }
+    .ranges input:checked + span { color: var(--accent-hover); border-color: var(--accent); background: var(--soft); }
+    .ranges input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; margin: 14px 0; }
+    .tile { margin: 0; padding: 10px 12px; background: var(--page); border-radius: 8px; }
+    .tile dt { font-size: 13px; color: var(--quiet); }
+    .tile dd { margin: 1px 0 0; font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
+    .table-wrap { overflow: auto; max-height: 440px; margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; }
+    table { border-collapse: collapse; min-width: 100%; font-size: 14px; }
+    th, td { padding: 7px 11px; text-align: left; text-wrap: nowrap; border-bottom: 1px solid var(--line); }
+    th { position: sticky; top: 0; background: var(--soft); }
+    tr:last-child td { border-bottom: 0; }
+    .result:empty { display: none; }
+    .result h3 { margin-bottom: 7px; }
+    .result .row { margin-top: 10px; }
+    .prompt-filter { flex: 0 1 190px; }
+    .prompt { display: flex; flex-direction: column; align-items: flex-start; }
+    .prompt .prompt-body { flex: 1; padding: 12px; margin: 12px 0; background: var(--page); border-radius: 8px; font-size: 14px; }
+    .steps {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+      margin: 10px 0 0; padding: 0; list-style: none; counter-reset: step;
+    }
+    .steps li { padding: 10px; background: var(--page); border-radius: 8px; counter-increment: step; }
+    .steps li::before {
+      display: block; content: counter(step); color: var(--accent-hover); font-weight: 700;
+      margin-bottom: 4px; font-size: 15px; font-variant-numeric: tabular-nums;
+    }
+    .steps strong { display: block; margin-bottom: 3px; }
+    summary { width: fit-content; cursor: pointer; font-weight: 650; }
+    details > label { margin-top: 8px; }
+    #notice {
+      position: fixed; z-index: 1; bottom: 18px; left: 50%; transform: translateX(-50%);
+      max-width: calc(100vw - 32px); width: max-content; padding: 8px 14px; border-radius: 8px;
+      color: var(--white); background: var(--ink); box-shadow: 0 6px 20px #16372a30;
+    }
+    #notice:empty { display: none; }
+    @media (max-width: 700px) {
+      .shell { width: calc(100% - 28px); }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .card, .result:not(:empty) { padding: 16px; }
+      .brand { min-height: 60px; }
+      main { padding-block: 24px 36px; }
+      .heading { align-items: flex-start; flex-wrap: wrap; }
+      .tabs { flex-wrap: wrap; gap: 0 2px; }
+      .tabs button { padding: 8px 9px; }
+      .steps, .dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 380px) {
+      .dates { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell">
+      <div class="brand"><h1>店铺运营助手</h1><p class="muted small">本机运行 · 只读取数</p></div>
+      <nav class="tabs" role="tablist" aria-label="运营助手功能">
+        <button id="tab-connect" role="tab" aria-controls="connect" aria-selected="true">连接体检</button>
+        <button id="tab-reports" role="tab" aria-controls="reports" aria-selected="false" tabindex="-1">一键取数与战报</button>
+        <button id="tab-prompts" role="tab" aria-controls="prompts" aria-selected="false" tabindex="-1">AI 提问词库</button>
+        <button id="tab-dmp" role="tab" aria-controls="dmp" aria-selected="false" tabindex="-1">达摩盘取数盒</button>
+        <button id="tab-team" role="tab" aria-controls="team" aria-selected="false" tabindex="-1">团队模板与排障</button>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="connect" role="tabpanel" aria-labelledby="tab-connect" tabindex="0">
+      <div class="heading">
+        <div><h2>连接体检</h2><p class="muted">先在 Chrome 登录要取数的后台，再检查连接。</p></div>
+        <button type="button" id="doctor" class="primary">开始连接体检</button>
+      </div>
+      <div class="stack">
+        <div class="grid platform-grid">
+          <article class="card" id="check-sycm">
+            <div class="row between"><h3><a href="https://sycm.taobao.com/" target="_blank" rel="noopener noreferrer">生意参谋</a></h3><span class="status small" data-state="idle">待体检</span></div>
+            <p class="status-detail muted small" aria-live="polite">检查店铺经营与商品数据能否读到。</p>
+          </article>
+          <article class="card" id="check-alimama">
+            <div class="row between"><h3><a href="https://one.alimama.com/" target="_blank" rel="noopener noreferrer">万相台</a></h3><span class="status small" data-state="idle">待体检</span></div>
+            <p class="status-detail muted small" aria-live="polite">检查广告数据能否读到。</p>
+          </article>
+          <article class="card" id="check-dmp">
+            <div class="row between"><h3><a href="https://dmp.taobao.com/" target="_blank" rel="noopener noreferrer">达摩盘</a></h3><span class="status small" data-state="idle">待体检</span></div>
+            <p class="status-detail muted small" aria-live="polite">检查人群和竞品报表的连接。</p>
+          </article>
+        </div>
+        <div id="doctor-message" class="feedback" role="status" hidden></div>
+        <div class="grid">
+          <article class="card">
+            <div class="row between"><h3>Chrome 取数桥</h3><span id="extension-state" class="status small" data-state="idle">检测中</span></div>
+            <p id="extension-note" class="feedback small muted"></p>
+            <ol class="small">
+              <li>在 Chrome 地址栏输入 <strong>chrome://extensions</strong>。</li>
+              <li>打开「开发者模式」，点「加载已解压的扩展程序」。</li>
+              <li>选择下面的文件夹，确认「taobao-cli 取数桥」已开启。</li>
+            </ol>
+            <p id="extension-path" class="path small" hidden></p>
+            <div class="row">
+              <button type="button" id="copy-extension" disabled>复制插件文件夹路径</button>
+              <button type="button" id="refresh-status">重新检测</button>
+            </div>
+            <div id="status-message" class="feedback small" role="status"></div>
+          </article>
+          <article class="card">
+            <h3>接入 AI 助手</h3>
+            <ul id="clients" class="clients small" aria-live="polite"><li>正在检测本机助手…</li></ul>
+            <button type="button" id="install" class="primary" disabled>一键接入 AI 助手</button>
+            <div id="mcp-message" class="feedback small" role="status"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="reports" role="tabpanel" aria-labelledby="tab-reports" tabindex="0" hidden>
+      <div class="heading"><div><h2>一键取数与战报</h2><p class="muted">看店铺经营、查单品表现，或生成广告战报。</p></div></div>
+      <div class="stack">
+        <section class="stack" aria-labelledby="sycm-heading">
+          <h3 id="sycm-heading">生意参谋 · 店铺经营与单品诊断</h3>
+          <div class="grid sycm-forms">
+            <div class="stack">
+              <article class="card">
+                <h4>拉取店铺经营概览与预警</h4>
+                <form id="sycm-overview-form" class="form">
+                  <div class="dates sycm-dates">
+                    <label class="field"><span>开始日期</span><input type="date" name="date" required></label>
+                    <label class="field"><span>结束日期</span><input type="date" name="end_date" required></label>
+                  </div>
+                  <div class="row checks small"><label><input type="checkbox" name="include_alarm" checked> 同时查询实时问题预警</label></div>
+                  <div><button type="submit" class="primary">拉取经营概览</button></div>
+                </form>
+              </article>
+              <div id="sycm-overview-result" class="result" aria-live="polite"></div>
+            </div>
+            <div class="stack">
+              <article class="card">
+                <h4>发起七页单品诊断取数</h4>
+                <form id="sycm-item-form" class="form">
+                  <fieldset class="dates sycm-dates">
+                    <legend>宝贝 ID 和关键词任选一项</legend>
+                    <label class="field"><span>宝贝 ID</span><input name="item_id" inputmode="numeric" pattern="[0-9]+" maxlength="40"></label>
+                    <label class="field"><span>货号或标题关键词</span><input name="search" maxlength="200"></label>
+                  </fieldset>
+                  <div class="dates sycm-dates">
+                    <label class="field"><span>对比周期</span><select name="days"><option value="7">前后各 7 天</option><option value="15">前后各 15 天</option><option value="30">前后各 30 天</option></select></label>
+                    <label class="field"><span>截止日期</span><input type="date" name="end" required></label>
+                  </div>
+                  <div><button type="submit" class="primary">生成单品数据包</button></div>
+                </form>
+              </article>
+              <div id="sycm-item-result" class="result" aria-live="polite"></div>
+            </div>
+          </div>
+        </section>
+        <article class="card">
+          <h3>广告复盘</h3>
+          <form id="report-form" class="form">
+            <fieldset>
+              <legend>查看日期</legend>
+              <div class="ranges">
+                <label><input type="radio" name="range" value="1" checked><span>昨天</span></label>
+                <label><input type="radio" name="range" value="7"><span>近 7 天</span></label>
+                <label><input type="radio" name="range" value="14"><span>近 14 天</span></label>
+                <label><input type="radio" name="range" value="custom"><span>自定义</span></label>
+              </div>
+              <div class="dates">
+                <label class="field"><span>开始日期</span><input type="date" name="date" required></label>
+                <label class="field"><span>结束日期</span><input type="date" name="end_date" required></label>
+                <label class="field"><span>归因窗口</span><select name="window"><option value="15">15 天</option><option value="7">7 天</option><option value="1">1 天</option></select></label>
+              </div>
+            </fieldset>
+            <div class="row checks small">
+              <label><input type="checkbox" name="mask"> 脱敏分享</label>
+              <label><input type="checkbox" name="include_waste"> 在战报中加入亏损排查</label>
+            </div>
+            <div class="row">
+              <button type="submit" name="action" value="brief" class="primary">生成离线战报</button>
+              <button type="submit" name="action" value="waste">排查亏损计划和烧钱词</button>
+            </div>
+          </form>
+        </article>
+        <div id="brief-result" class="result" aria-live="polite"></div>
+        <div id="waste-result" class="result" aria-live="polite"></div>
+        <article class="card">
+          <h3>单品投放反查</h3><p class="muted small">沿用上方日期。查看宝贝在哪些计划投放，以及这段时间的花费和成交。</p>
+          <form id="item-form" class="form">
+            <label class="field"><span>宝贝 ID</span><input name="item" inputmode="numeric" pattern="[0-9]+" maxlength="40" required placeholder="填写商品链接中的数字 ID"></label>
+            <div><button type="submit" class="primary">查宝贝投放</button></div>
+          </form>
+        </article>
+        <div id="item-result" class="result" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="prompts" role="tabpanel" aria-labelledby="tab-prompts" tabindex="0" hidden>
+      <div class="heading">
+        <div><h2>AI 提问词库</h2><p class="muted">选一个场景，复制问题发给自己的 AI 助手。</p></div>
+        <label class="field prompt-filter"><span>按场景筛选</span><select id="prompt-filter"><option value="">全部场景</option></select></label>
+      </div>
+      <div id="prompt-list" class="stack" aria-live="polite"></div>
+    </section>
+
+    <section id="dmp" role="tabpanel" aria-labelledby="tab-dmp" tabindex="0" hidden>
+      <div class="heading"><div><h2>达摩盘取数盒</h2><p class="muted">把常看的报表保存成模板，下次可以直接换日期出表。</p></div></div>
+      <div class="stack">
+        <article class="card">
+          <details open>
+            <summary>在 Chrome 复制报表请求</summary>
+            <ol class="steps small">
+              <li><strong>打开报表</strong>在达摩盘进入想导出的报表。</li>
+              <li><strong>打开网络记录</strong>右键页面，点「检查」，再选「网络」。</li>
+              <li><strong>重新查询</strong>在报表里点查询，在「Fetch/XHR」找回传表格的记录。</li>
+              <li><strong>复制并粘贴</strong>右键记录，选「复制 → 复制为 cURL (bash)」，粘贴到下方。</li>
+            </ol>
+          </details>
+          <form id="curl-form" class="form" autocomplete="off">
+            <label class="field"><span>Chrome 复制的请求</span><textarea name="curl" rows="4" spellcheck="false" required placeholder="在这里粘贴整条请求"></textarea></label>
+            <details>
+              <summary>明细位置与保存模板（选填）</summary>
+              <label class="field"><span>表格明细位置</span><input name="rows" maxlength="200" placeholder="自动识别，识别不了时可填 data.list"></label>
+              <label class="field"><span>模板名称</span><input name="save_name" maxlength="100" placeholder="例如 人群画像周报，留空只试跑"></label>
+              <label class="field"><span>模板说明</span><input name="note" maxlength="500" placeholder="例如 每周一查看核心客群"></label>
+            </details>
+            <div><button type="submit" class="primary">试跑并导出表格</button></div>
+          </form>
+        </article>
+        <div id="dmp-result" class="result" aria-live="polite"></div>
+        <div class="row between"><h3>已保存的报表模板</h3><button type="button" id="refresh-recipes">刷新模板</button></div>
+        <div id="recipe-list" class="grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="team" role="tabpanel" aria-labelledby="tab-team" tabindex="0" hidden>
+      <div class="heading"><div><h2>团队模板与排障</h2><p class="muted">把你们的汇报要求留给 AI。取数有问题时，可以导出近期记录。</p></div></div>
+      <div class="stack">
+        <article class="card">
+          <h3>团队分析模板</h3><p class="path muted small" id="guides-path" hidden></p>
+          <div class="form">
+            <label class="field"><span>打开现有模板</span><select id="guide-choice"><option value="">选择一份模板</option></select></label>
+          </div>
+          <form id="guide-form" class="form">
+            <label class="field"><span>文件名</span><input name="filename" required maxlength="200" placeholder="例如 周报要求.md"></label>
+            <label class="field"><span>分析要求</span><textarea name="content" rows="8" maxlength="200000" required placeholder="第一行写 # 周报。下面写要看的指标、对比方法和交付格式。"></textarea></label>
+            <div class="row"><button type="submit" class="primary" id="save-guide">保存团队模板</button><button type="button" id="new-guide">新建模板</button></div>
+          </form>
+          <div id="guide-message" class="feedback small" role="status"></div>
+        </article>
+        <article class="card">
+          <div class="row between">
+            <h3>近期运行记录</h3>
+            <div class="row"><button type="button" id="refresh-logs">更新记录</button><button type="button" id="export-logs" class="primary">导出排障日志</button></div>
+          </div>
+          <ul id="logs" class="log-list small" aria-live="polite"></ul>
+          <div id="log-message" class="feedback small" role="status"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <div id="notice" role="status"></div>
+  <script nonce="__LOCAL_TOKEN_VALUE__">
+    'use strict';
+    window.__LOCAL_TOKEN__ = "__LOCAL_TOKEN_VALUE__";
+
+    const $ = id => document.getElementById(id);
+    const make = (tag, text = '', classes = '') => {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      node.className = classes;
+      return node;
+    };
+    const platforms = {sycm: '生意参谋', alimama: '万相台', dmp: '达摩盘'};
+    const clients = {'claude-code': 'Claude Code', codex: 'Codex', cursor: 'Cursor', 'claude-desktop': 'Claude Desktop'};
+
+    async function api(url, method = 'GET', data) {
+      const headers = method === 'GET' ? {} : {'X-Local-Token': window.__LOCAL_TOKEN__};
+      if (data !== undefined) headers['Content-Type'] = 'application/json';
+      let response;
+      try {
+        response = await fetch(url, {method, credentials: 'omit', headers, body: data === undefined ? undefined : JSON.stringify(data)});
+      } catch {
+        throw new Error('与本机运营助手断开了。请确认启动窗口还开着，再刷新网页。');
+      }
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      return result;
+    }
+
+    function message(target, text, error = false) {
+      target.replaceChildren(make(target.tagName === 'UL' ? 'li' : 'p', text, error ? 'error' : 'muted'));
+    }
+
+    async function work(button, output, waiting, action) {
+      if (button?.disabled) return;
+      if (button) button.disabled = true;
+      output.setAttribute('aria-busy', 'true');
+      message(output, waiting);
+      try { await action(); }
+      catch (error) { message(output, error.message, true); }
+      finally {
+        if (button) button.disabled = false;
+        output.setAttribute('aria-busy', 'false');
+      }
+    }
+
+    let noticeTimer;
+    function notify(text) {
+      $('notice').textContent = text;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => { $('notice').textContent = ''; }, 3500);
+    }
+
+    function copyButton(text, label) {
+      const button = make('button', label);
+      button.type = 'button';
+      button.addEventListener('click', () => copy(text));
+      return button;
+    }
+
+    async function copy(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        notify('已复制');
+      } catch {
+        window.prompt('请复制下面的内容', text);
+      }
+    }
+
+    async function loadStatus() {
+      await work($('refresh-status'), $('status-message'), '正在检测本机环境…', async () => {
+        const data = await api('/api/status');
+        const ext = data.extension;
+        $('extension-state').dataset.state = ext.usable ? 'ok' : 'idle';
+        $('extension-state').textContent = ext.usable ? '已启用' : '未就绪';
+        $('extension-note').textContent = ext.installed.length ? ext.note : 'Windows 需要安装取数桥。Mac 在读不到 Chrome 登录时也可安装。';
+        $('extension-path').textContent = ext.path;
+        $('extension-path').hidden = false;
+        $('copy-extension').disabled = false;
+        const items = data.mcp.map(entry => {
+          const row = make('li', '', 'row between');
+          const state = make('span', entry.configured ? '已接入' : entry.detected ? '待接入' : '未检测到', 'status');
+          state.dataset.state = entry.configured ? 'ok' : 'idle';
+          if (entry.note) state.title = entry.note;
+          row.append(make('strong', clients[entry.client]), state);
+          return row;
+        });
+        $('clients').replaceChildren(...items);
+        $('install').disabled = !data.mcp.some(entry => entry.detected);
+        $('status-message').replaceChildren();
+      });
+    }
+
+    $('refresh-status').addEventListener('click', loadStatus);
+    $('copy-extension').addEventListener('click', () => copy($('extension-path').textContent));
+    $('install').addEventListener('click', async () => {
+      await work($('install'), $('mcp-message'), '正在接入本机的 AI 助手…', async () => {
+        const data = await api('/api/mcp/install', 'POST', {});
+        $('mcp-message').replaceChildren(...data.results.map(row => make('div', `${clients[row.client]} · ${row.message}`, row.ok ? '' : 'error')));
+        if (data.results.some(row => row.ok)) $('mcp-message').append(make('div', data.note));
+        await loadStatus();
+      });
+    });
+
+    $('doctor').addEventListener('click', () => {
+      const output = $('doctor-message');
+      output.hidden = false;
+      for (const key of Object.keys(platforms)) {
+        const card = $(`check-${key}`);
+        card.querySelector('.status').dataset.state = 'idle';
+        card.querySelector('.status').textContent = '检查中';
+        card.querySelector('.status-detail').textContent = '';
+      }
+      return work($('doctor'), output, '正在检查生意参谋、万相台和达摩盘，请保持 Chrome 打开。', async () => {
+        try {
+          const data = await api('/api/doctor', 'POST', {platform: 'all'});
+          for (const row of data.results) {
+            const card = $(`check-${row.platform}`);
+            card.querySelector('.status').dataset.state = row.ok ? 'ok' : 'bad';
+            card.querySelector('.status').textContent = row.ok ? '连接正常' : '待处理';
+            const method = {extension: 'Chrome 取数桥', cookies: 'Chrome 登录状态'}[row.method];
+            card.querySelector('.status-detail').textContent = [method, row.ok ? row.detail : row.advice].filter(Boolean).join(' · ');
+          }
+          output.hidden = true;
+        } catch (error) {
+          for (const key of Object.keys(platforms)) $(`check-${key}`).querySelector('.status').textContent = '未完成';
+          throw error;
+        }
+      });
+    });
+
+    const reportForm = $('report-form');
+    const dateAt = daysAgo => {
+      const day = new Date();
+      day.setDate(day.getDate() - daysAgo);
+      return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    };
+    function selectDates(days) {
+      reportForm.elements.date.value = dateAt(days);
+      reportForm.elements.end_date.value = dateAt(1);
+    }
+    selectDates(1);
+    reportForm.addEventListener('change', event => {
+      const {name, value} = event.target;
+      if (name === 'range' && value !== 'custom') selectDates(Number(value));
+      if (name === 'date' || name === 'end_date') reportForm.elements.range.value = 'custom';
+    });
+
+    function selectedPeriod() {
+      const {date, end_date, window} = reportForm.elements;
+      return {date: date.value, end_date: end_date.value, window: Number(window.value)};
+    }
+
+    const decimal = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 2});
+    const percent = new Intl.NumberFormat('zh-CN', {style: 'percent', maximumFractionDigits: 2});
+    const metric = (value, prefix = '') => value == null ? '未取得' : prefix + decimal.format(value);
+    const period = data => make('p', `${data.start_date} 至 ${data.end_date} · ${data.window} 天归因窗口`, 'small muted');
+    const warnings = count => make('p', count ? `有 ${count} 处数据待补齐，结论需复核。` : '', 'small muted feedback');
+
+    function tiles(items) {
+      const group = make('dl', '', 'tiles');
+      for (const [label, value] of items) {
+        const tile = make('div', '', 'tile');
+        tile.append(make('dt', label), make('dd', value));
+        group.append(tile);
+      }
+      return group;
+    }
+
+    function fileLink(url, label, preview = false) {
+      const link = make('a', label, preview ? 'button primary' : 'button');
+      link.href = url;
+      if (preview) { link.target = '_blank'; link.rel = 'noopener'; }
+      else link.download = '';
+      return link;
+    }
+
+    function downloads(files) {
+      const row = make('div', '', 'row');
+      const labels = {xlsx: '下载 Excel', csv: '下载 CSV', json: '下载原始数据', alarm_json: '下载预警数据', waste_json: '下载排查原始数据'};
+      for (const [kind, label] of Object.entries(labels)) if (files[kind]) row.append(fileLink(files[kind], label));
+      return row;
+    }
+
+    function table(columns, rows) {
+      if (!rows.length) return make('p', '本次没有明细。', 'small muted');
+      const wrap = make('div', '', 'table-wrap');
+      wrap.tabIndex = 0;
+      const grid = make('table');
+      const head = grid.createTHead().insertRow();
+      for (const label of columns) {
+        const column = make('th', label);
+        column.scope = 'col';
+        head.append(column);
+      }
+      const body = grid.createTBody();
+      for (const values of rows) {
+        const row = body.insertRow();
+        for (const value of values) row.insertCell().textContent = value ?? '—';
+      }
+      wrap.append(grid);
+      return wrap;
+    }
+
+    function renderBrief(output, data) {
+      const {kpis, masked} = data;
+      const actions = make('div', '', 'row');
+      actions.append(fileLink(data.preview_url, '打开战报预览', true), fileLink(data.downloads.html, '下载 HTML 战报'), copyButton(data.prompt, '复制给 AI 解读'));
+      output.replaceChildren(make('h3', masked ? '脱敏战报已生成' : '复盘战报已生成'), period(data.period),
+        tiles([['总花费', metric(kpis.charge, '¥')], ['归因成交额', metric(kpis.alipayInshopAmt, '¥')], ['投产比', metric(kpis.roi)], ['实时余额', metric(kpis.balance, '¥')]]),
+        warnings(data.warning_count), actions, make('p', masked ? '分享时只发送脱敏 HTML。上方指标和原始数据供本机核对。' : '原始数据与战报包含店铺经营数据。', 'small muted feedback'), downloads(data.downloads));
+    }
+
+    function renderWaste(output, data) {
+      const labels = {low_roi_campaigns: '低投产计划', zero_conversion_keywords: '零转化关键词', zombie_units: '疑似僵尸单元'};
+      const rows = Object.entries(data.groups).flatMap(([key, group]) => group.rows.map(row =>
+        [labels[key], row.name || row.campaignName || row.adgroupId, metric(row.charge, '¥'), metric(row.roi), row.title || '—']));
+      const summary = Object.entries(data.groups).map(([key, group]) => [labels[key], `${group.count} 条${group.complete ? '' : ' · 有缺项'}`]);
+      const actions = make('ul', '', 'bullet small');
+      actions.append(...data.actions.map(action => make('li', action)));
+      output.replaceChildren(make('h3', '亏损排查结果'), period(data.period), tiles(summary), warnings(data.warning_count), downloads(data.downloads),
+        table(['类型', '计划、关键词或单元', '花费', '投产比', '商品标题'], rows), actions);
+    }
+
+    const overviewForm = $('sycm-overview-form');
+    overviewForm.elements.date.value = dateAt(6);
+    overviewForm.elements.end_date.value = dateAt(1);
+    overviewForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const output = $('sycm-overview-result');
+      return work(event.submitter, output, '正在读取生意参谋经营数据…', async () => {
+        const values = Object.fromEntries(new FormData(overviewForm));
+        values.include_alarm = overviewForm.elements.include_alarm.checked;
+        const data = await api('/api/sycm/overview', 'POST', values);
+        const summary = data.summary;
+        output.replaceChildren(make('h4', '店铺经营概览'),
+          make('p', `${data.period.start_date} 至 ${data.period.end_date}`, 'small muted'),
+          tiles([['支付金额', metric(summary.payAmt, '¥')], ['净支付金额', metric(summary.netPaymentAmount, '¥')],
+            ['日均访客', metric(summary.average_uv)], ['完结退款金额', metric(summary.rfdSucAmt, '¥')],
+            ['截止日支付转化率', summary.payRate == null ? '未取得' : percent.format(summary.payRate)]]));
+        if (data.alarms) {
+          const {qualityIssueItemCnt, stockoutItemCnt, highPriceItemCnt} = data.alarms;
+          const total = data.alarm_count == null ? '' : ` · 分类计数合计 ${data.alarm_count}`;
+          output.append(make('p', `实时预警${total}`, 'small muted'),
+            tiles([['质量问题', metric(qualityIssueItemCnt)], ['缺货', metric(stockoutItemCnt)], ['高价限流', metric(highPriceItemCnt)]]));
+        }
+        if (data.missing.length) {
+          const list = make('ul', '', 'bullet small muted');
+          list.append(...data.missing.map(note => make('li', note)));
+          output.append(list);
+        }
+        const actions = downloads(data.downloads);
+        actions.append(copyButton(data.prompt, '复制给 AI 解读'));
+        output.append(actions);
+      });
+    });
+
+    const sycmItemForm = $('sycm-item-form');
+    sycmItemForm.elements.end.value = sycmItemForm.elements.end.max = dateAt(1);
+    sycmItemForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const output = $('sycm-item-result');
+      return work(event.submitter, output, '正在采集单品诊断数据，可能需要几分钟…', async () => {
+        const values = Object.fromEntries(new FormData(sycmItemForm));
+        values.days = Number(values.days);
+        const data = await api('/api/sycm/item-report', 'POST', values);
+        const actions = make('div', '', 'row');
+        actions.append(fileLink(data.downloads.json, '下载单品数据'), copyButton(data.prompt, '复制给 AI 出七页报告'));
+        output.replaceChildren(make('h4', `宝贝 ${data.item_id} · 数据已生成`), warnings(data.missing_count),
+          make('p', data.data_path, 'path small'), actions);
+      });
+    });
+
+    reportForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const button = event.submitter || reportForm.querySelector('button[type=submit]');
+      const action = button.value;
+      return work(button, $(`${action}-result`), '正在读取万相台数据，可能需要几分钟…', async () => {
+        const data = selectedPeriod();
+        if (action === 'brief') {
+          const span = (Date.parse(data.end_date) - Date.parse(data.date)) / 86400000 + 1;
+          data.trend_days = Math.max(7, Math.min(100, span));
+          data.mask = reportForm.elements.mask.checked;
+          data.include_waste = reportForm.elements.include_waste.checked;
+        }
+        const result = await api(`/api/alimama/${action}`, 'POST', data);
+        (action === 'brief' ? renderBrief : renderWaste)($(`${action}-result`), result);
+      });
+    });
+
+    $('item-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!reportForm.reportValidity()) return;
+      const output = $('item-result');
+      const item = event.currentTarget.elements.namedItem('item').value;
+      return work(event.submitter, output, '正在查询宝贝投放…', async () => {
+        const data = await api('/api/alimama/item-check', 'POST', {...selectedPeriod(), item});
+        const {units, metrics} = data;
+        output.replaceChildren(make('h3', `宝贝 ${data.itemId}`), period(data.period),
+          tiles([['当前开启单元', `${units.filter(unit => unit.on).length} / ${units.length}`], ['花费', metric(metrics.charge, '¥')],
+            ['归因成交额', metric(metrics.alipayInshopAmt, '¥')], ['投产比', metric(metrics.roi)], ['点击', metric(metrics.click)], ['加购', metric(metrics.cartInshopNum)]]),
+          warnings(data.warning_count), table(['推广场景', '计划', '单元 ID', '当前状态'], units.map(unit =>
+            [unit.scene, unit.campaignName, unit.adgroupId, unit.on ? '在投' : unit.onlineStatus == null ? '未取得' : '关闭'])), downloads(data.downloads));
+      });
+    });
+
+    let prompts = [];
+    function renderPrompts() {
+      const chosen = $('prompt-filter').value;
+      const categories = chosen ? [chosen] : [...new Set(prompts.map(row => row.category))];
+      const groups = categories.map(category => {
+        const group = make('section', '', 'stack');
+        const grid = make('div', '', 'grid');
+        for (const row of prompts.filter(row => row.category === category)) {
+          const card = make('article', '', 'card prompt');
+          card.append(make('h4', row.title), make('p', row.scenario, 'small muted'), make('p', row.prompt, 'prompt-body'), copyButton(row.prompt, '复制提问词'));
+          grid.append(card);
+        }
+        group.append(make('h3', category), grid);
+        return group;
+      });
+      $('prompt-list').replaceChildren(...groups);
+    }
+    async function loadPrompts() {
+      if (prompts.length) return;
+      return work(null, $('prompt-list'), '正在打开提问词库…', async () => {
+        ({prompts} = await api('/api/prompts'));
+        for (const category of new Set(prompts.map(row => row.category))) $('prompt-filter').add(new Option(category, category));
+        renderPrompts();
+      });
+    }
+    $('prompt-filter').addEventListener('change', renderPrompts);
+
+    function renderDmp(output, data) {
+      const columns = [...new Set(data.rows.flatMap(Object.keys))];
+      const info = `共 ${data.row_count} 行${data.row_count > 20 ? '，下方预览前 20 行' : ''}。`;
+      output.replaceChildren(make('h3', data.saved_name ? `已出表并保存「${data.saved_name}」` : '达摩盘表格已生成'),
+        make('p', info, 'small muted'), downloads(data.downloads), table(columns, data.rows.map(row => columns.map(key => row[key]))));
+    }
+
+    $('curl-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const output = $('dmp-result');
+      return work(event.submitter, output, '正在复跑报表…', async () => {
+        const result = await api('/api/dmp/from-curl', 'POST', Object.fromEntries(new FormData(form)));
+        renderDmp(output, result);
+        form.elements.curl.value = '';
+        if (result.saved_name) await loadRecipes();
+      });
+    });
+
+    async function loadRecipes() {
+      const host = $('recipe-list');
+      return work($('refresh-recipes'), host, '正在读取报表模板…', async () => {
+        const {recipes} = await api('/api/dmp/recipes');
+        host.replaceChildren();
+        if (!recipes.length) return message(host, '还没有模板。在上方试跑时填写模板名称即可保存。');
+        for (const recipe of recipes) {
+          const path = `/api/dmp/recipes/${encodeURIComponent(recipe.name)}`;
+          const card = make('article', '', 'card');
+          card.append(make('h3', recipe.name));
+          if (recipe.note) card.append(make('p', recipe.note, 'small muted'));
+          const label = make('label', '', 'field feedback');
+          const params = make('textarea');
+          params.rows = 2;
+          params.spellcheck = false;
+          params.placeholder = '每行一个，例如 startDate=2026-12-01';
+          label.append(make('span', '替换报表条件（选填）'), params);
+          const actions = make('div', '', 'row feedback');
+          const run = make('button', '复跑出表', 'primary');
+          const remove = make('button', '删除模板', 'danger');
+          const output = make('div', '', 'feedback');
+          actions.append(run, remove);
+          card.append(label, actions, output);
+          host.append(card);
+          run.addEventListener('click', () => work(run, output, '正在复跑这份模板…', async () => {
+            const result = await api(`${path}/run`, 'POST', {params: params.value.split('\n').map(line => line.trim()).filter(Boolean)});
+            renderDmp($('dmp-result'), result);
+            output.replaceChildren();
+            $('dmp-result').scrollIntoView({block: 'nearest'});
+          }));
+          remove.addEventListener('click', () => {
+            if (!window.confirm(`删除本机模板「${recipe.name}」？`)) return;
+            return work(remove, output, '正在删除模板…', async () => {
+              await api(path, 'DELETE');
+              await loadRecipes();
+              notify('模板已删除');
+            });
+          });
+        }
+      });
+    }
+    $('refresh-recipes').addEventListener('click', loadRecipes);
+
+    const guideForm = $('guide-form');
+    async function loadGuides(selected = '') {
+      const data = await api('/api/guides');
+      $('guides-path').textContent = data.guides_dir;
+      $('guides-path').hidden = false;
+      const choice = $('guide-choice');
+      const custom = make('optgroup');
+      custom.label = '团队模板';
+      custom.append(...data.files.map(name => new Option(name, name)));
+      const builtin = make('optgroup');
+      builtin.label = '工具内置';
+      for (const entry of data.topics) {
+        const option = new Option(entry.name, entry.filename);
+        option.dataset.builtin = 'true';
+        builtin.append(option);
+      }
+      choice.replaceChildren(new Option('选择一份模板', ''), custom, builtin);
+      if (selected) choice.value = selected;
+    }
+    $('guide-choice').addEventListener('change', event => {
+      const option = event.target.selectedOptions[0];
+      if (!option.value) return;
+      const fromBuiltin = option.dataset.builtin === 'true';
+      return work(null, $('guide-message'), '正在打开模板…', async () => {
+        const data = await api(`/api/guides/${encodeURIComponent(option.value)}${fromBuiltin ? '?source=builtin' : ''}`);
+        if ($('guide-choice').selectedOptions[0] !== option) return;
+        guideForm.elements.filename.value = data.builtin ? '' : data.filename;
+        guideForm.elements.content.value = data.content;
+        message($('guide-message'), data.builtin ? '内置模板已打开。填写新文件名可保存为团队模板。' : '团队模板已打开。');
+      });
+    });
+    $('new-guide').addEventListener('click', () => {
+      guideForm.reset();
+      $('guide-choice').value = '';
+      $('guide-message').replaceChildren();
+      guideForm.elements.filename.focus();
+    });
+    guideForm.addEventListener('submit', event => {
+      event.preventDefault();
+      return work(event.submitter, $('guide-message'), '正在保存团队模板…', async () => {
+        const values = Object.fromEntries(new FormData(guideForm));
+        if (!values.filename.trim().endsWith('.md')) values.filename = `${values.filename.trim()}.md`;
+        const data = await api('/api/guides', 'POST', values);
+        guideForm.elements.filename.value = data.filename;
+        await loadGuides(data.filename);
+        message($('guide-message'), '已保存。AI 助手会优先读取团队要求。');
+      });
+    });
+
+    const operationLabels = {doctor: '连接体检', 'home-table': '经营概览', 'problem-alarm': '问题预警', 'item-report': '单品诊断取数',
+      'daily-brief': '广告复盘', 'waste-check': '亏损排查', 'item-check': '单品反查',
+      'report-html': '生成战报', 'from-curl': '复制报表取数', recipe: '报表模板'};
+    async function loadLogs() {
+      const host = $('logs');
+      return work($('refresh-logs'), host, '正在读取近期记录…', async () => {
+        const data = await api('/api/logs');
+        if (!data.runs.length) return host.replaceChildren(make('li', '最近 3 天还没有运行记录。', 'muted'));
+        const rows = data.runs.map(record => {
+          const [platform, operation] = record.argv;
+          const label = [platforms[platform], operationLabels[operation] || '取数'].filter(Boolean).join(' · ');
+          const state = record.code === 0 ? '完成' : record.code == null ? '未结束' : '失败';
+          const row = make('li', '', 'row between');
+          row.append(make('span', label), make('span', `${record.t.replace('T', ' ')} · ${state}`, 'muted'));
+          return row;
+        });
+        host.replaceChildren(...rows);
+      });
+    }
+    $('refresh-logs').addEventListener('click', loadLogs);
+    $('export-logs').addEventListener('click', () => work($('export-logs'), $('log-message'), '正在打包排障记录…', async () => {
+      const data = await api('/api/logs/export', 'POST', {});
+      $('log-message').replaceChildren(make('p', '排障日志已保存到桌面。'), make('p', data.path, 'path'), copyButton(data.path, '复制文件路径'));
+    }));
+
+    const tabs = [...document.querySelectorAll('[role=tab]')];
+    const loaders = {
+      prompts: loadPrompts,
+      dmp: loadRecipes,
+      team: () => Promise.all([work(null, $('guide-message'), '正在读取模板…', async () => {
+        await loadGuides($('guide-choice').value);
+        $('guide-message').replaceChildren();
+      }), loadLogs()]),
+    };
+    function activate(tab) {
+      for (const candidate of tabs) {
+        const active = candidate === tab;
+        candidate.setAttribute('aria-selected', String(active));
+        candidate.tabIndex = active ? 0 : -1;
+        $(candidate.getAttribute('aria-controls')).hidden = !active;
+      }
+      loaders[tab.getAttribute('aria-controls')]?.();
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activate(tab));
+      tab.addEventListener('keydown', event => {
+        const positions = {ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1};
+        if (!(event.key in positions)) return;
+        event.preventDefault();
+        const next = tabs[positions[event.key]];
+        activate(next);
+        next.focus();
+      });
+    });
+    loadStatus();
+  </script>
+</body>
+</html>

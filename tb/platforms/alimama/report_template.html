@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>万相台运营战报</title>
+<style>
+:root { color-scheme: light; --ink:#182727; --muted:#515f5b; --line:#d9e0d8; --paper:#f5f7f2; --green:#126353; --gold:#a05b29; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.65 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
+main { max-width:1120px; margin:auto; padding:32px 24px 64px; }
+h1,h2,h3,p,figure { margin:0; }
+h1 { font-size:clamp(32px,6vw,58px); letter-spacing:-.055em; line-height:1.12; }
+h2 { font-size:23px; letter-spacing:-.03em; }
+h3 { font-size:15px; }
+.scope { padding:13px 16px; background:#f7edda; color:#624421; border-left:3px solid #a56627; }
+header { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:14px; margin:35px 0 24px; }
+.periods,.hint { color:var(--muted); font-size:13px; }
+.periods { font-variant-numeric:tabular-nums; }
+.kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); margin-bottom:22px; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:white; }
+.kpi { min-width:0; padding:15px 13px 17px; }
+.kpi + .kpi { border-left:1px solid var(--line); }
+.kpi span { display:block; color:var(--muted); font-size:13px; }
+.kpi strong { display:block; overflow-wrap:anywhere; margin-top:3px; font-size:clamp(17px,2.1vw,24px); font-variant-numeric:tabular-nums; letter-spacing:-.04em; }
+.analytics { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.75fr); gap:16px; }
+.panel { padding:19px 21px; background:white; border:1px solid var(--line); border-radius:14px; min-width:0; }
+.panel-section { margin-top:16px; }
+.panel h2 { margin-bottom:12px; }
+.scene { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 12px; padding:8px 0; border-bottom:1px solid #eef0eb; }
+.scene:last-child { border-bottom:0; }
+.scene .number { font-size:13px; font-variant-numeric:tabular-nums; text-align:right; }
+.track { grid-column:1 / -1; height:5px; overflow:hidden; border-radius:8px; background:#e8eee7; }
+.track span { display:block; background:var(--green); height:100%; }
+.chart { color:var(--muted); }
+.chart .scroll { overflow:auto; }
+.chart svg { display:block; width:100%; min-width:390px; }
+.legend { display:flex; gap:16px; font-size:13px; }
+.legend span::before { content:""; display:inline-block; width:9px; height:9px; margin-right:5px; background:var(--green); }
+.legend span + span::before { border-radius:50%; background:var(--gold); }
+.tabs { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:13px; }
+button,input { font:inherit; color:inherit; }
+button { cursor:pointer; }
+.tabs button { padding:5px 10px; border:1px solid var(--line); border-radius:7px; background:white; font-size:13px; }
+.tabs button[aria-selected="true"] { background:var(--green); color:white; border-color:var(--green); }
+:focus-visible { outline:2px solid #b5672b; outline-offset:2px; }
+.search { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:13px; margin-bottom:12px; }
+.search input { width:min(100%,270px); padding:6px 9px; border:1px solid #87948a; border-radius:6px; }
+.table-wrap { overflow:auto; }
+table { border-collapse:collapse; width:100%; font-size:14px; font-variant-numeric:tabular-nums; }
+th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+th { background:#eef2ec; }
+th button { border:0; background:none; padding:0; text-align:left; font-weight:650; white-space:nowrap; }
+th[aria-sort="ascending"] button::after { content:" ↑"; }
+th[aria-sort="descending"] button::after { content:" ↓"; }
+td.number { white-space:nowrap; }
+.subline { display:block; color:var(--muted); font-size:12px; }
+.panel ul { margin:5px 0 13px; padding-left:22px; }
+[hidden] { display:none !important; }
+@media (max-width:850px) { .kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } .kpi:nth-child(4) { border-left:0; } .kpi:nth-child(n+4) { border-top:1px solid var(--line); } }
+@media (max-width:620px) { main { padding:16px 12px 40px; } .analytics { grid-template-columns:1fr; } .panel { padding:15px 13px; } header { margin-top:24px; } }
+@media print { body { background:white; } main { padding:0; } .panel,.kpis { break-inside:avoid; } .search,.tabs { display:none; } [role="tabpanel"][hidden] { display:block !important; margin-top:14px; } }
+</style>
+</head>
+<body>
+<main>
+  <aside class="scope" aria-label="报表口径">{% if windows %}<strong>{{ windows|join(' / ') }} 天归因窗口。</strong>{% endif %} {{ window_note }} {{ natural_note }}</aside>
+  <header>
+    <div><h1>万相台运营战报</h1>{% if shop %}<p>{{ shop }}</p>{% endif %}</div>
+    <div class="periods">
+      {% for title, period in [('运营日检', daily_period), ('浪费排查', waste_period)] %}
+      {% if period %}<p>{{ title }} · {{ period.start_date or '日期未提供' }} 至 {{ period.end_date or '日期未提供' }} · {{ (period.window|string ~ ' 天归因') if period.window else '窗口未提供' }}</p>{% endif %}
+      {% endfor %}
+      {% if masked %}<p>脱敏分享版 · 金额按比例缩放并取整</p>{% endif %}
+    </div>
+  </header>
+  <section class="kpis" aria-label="核心指标">
+    {% for title, value in kpis %}<div class="kpi"><span>{{ title }}</span><strong>{{ value }}</strong></div>{% endfor %}
+  </section>
+  <div class="analytics">
+    <section class="panel" aria-labelledby="scene-title">
+      <h2 id="scene-title">推广场景花费</h2>
+      {% for scene in scenes if scene.charge != '—' %}
+      <div class="scene">
+        <span>{{ scene.name }}</span><span class="number">{{ scene.charge }}{% if scene.share is not none %} · {{ '%.1f'|format(scene.share * 100) }}%{% endif %}</span>
+        {% if scene.share is not none %}<div class="track" aria-hidden="true"><span style="width:{{ scene.width }}%"></span></div>{% endif %}
+      </div>
+      {% else %}<p class="hint">暂无场景花费明细。</p>{% endfor %}
+    </section>
+    <section class="panel" aria-labelledby="trend-title">
+      <h2 id="trend-title">分日花费与投产比</h2>
+      {% if chart %}
+      <figure class="chart">
+        <figcaption class="legend"><span>花费 · 左轴</span><span>投产比 · 右轴</span></figcaption>
+        <div class="scroll">
+        <svg viewBox="0 0 760 202" role="img" aria-label="广告分日花费柱状图和投产比折线">
+          <g fill="none" stroke="#d9e0d8"><path d="M46 24h668M46 95h668M46 166h668"/></g>
+          <g fill="#515f5b" font-size="11">
+            <text x="43" y="22" text-anchor="end">{{ '{:,.0f}'.format(chart.max_charge) }}</text><text x="43" y="169" text-anchor="end">0</text>
+            <text x="719" y="22">{{ '%.2f'|format(chart.max_roi) }}</text><text x="719" y="169">0</text>
+          </g>
+          {% for point in chart.points if point.charge is not none %}<rect x="{{ point.x - chart.bar_width / 2 }}" y="{{ 166 - point.height }}" width="{{ chart.bar_width }}" height="{{ point.height }}" rx="2" fill="#147766" opacity="{{ '.4' if point.partial else '.83' }}"><title>{{ point.date }} 花费 {{ '{:,.2f}'.format(point.charge) }}{{ '（场景数据不全）' if point.partial else '' }}</title></rect>{% endfor %}
+          {% for segment in chart.segments %}<polyline points="{{ segment }}" fill="none" stroke="#a05b29" stroke-width="2.5" stroke-linejoin="round"/>{% endfor %}
+          {% for point in chart.points %}
+          {% if point.roi is not none %}<circle cx="{{ point.x }}" cy="{{ point.y }}" r="3.4" fill="#a05b29" stroke="white"><title>{{ point.date }} 投产比 {{ '%.2f'|format(point.roi) }}{{ '（场景数据不全）' if point.partial else '' }}</title></circle>{% endif %}
+          {% if point.tick %}<text x="{{ point.x }}" y="187" text-anchor="middle" fill="#515f5b" font-size="11">{{ point.date[5:] }}</text>{% endif %}
+          {% endfor %}
+        </svg>
+        </div>
+        {% if chart.points|selectattr('partial')|list %}<p class="hint">浅色柱表示部分推广场景未返回数据，缺失日期留空。</p>{% endif %}
+      </figure>
+      {% else %}<p class="hint">暂无分日数据。</p>{% endif %}
+    </section>
+  </div>
+  <section class="panel panel-section" aria-labelledby="leaderboard-title">
+    <h2 id="leaderboard-title">赚钱榜与浪费排查</h2>
+    <div class="tabs" role="tablist" aria-label="榜单">
+      {% for table in tables %}<button type="button" role="tab" id="tab-{{ table.key }}" aria-controls="panel-{{ table.key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ '0' if loop.first else '-1' }}">{{ table.title }}</button>{% endfor %}
+    </div>
+    <label class="search">筛选当前榜单 <input type="search" id="filter" placeholder="搜索名称或明细"></label>
+    {% for table in tables %}
+    <div role="tabpanel" id="panel-{{ table.key }}" aria-labelledby="tab-{{ table.key }}" {% if not loop.first %}hidden{% endif %}>
+      {% if not table.complete %}<p class="hint">取数范围不完整，补查后再判断整体情况。</p>{% endif %}
+      {% if table.rows %}
+      <div class="table-wrap"><table aria-label="{{ table.title }}">
+        <thead><tr>{% for name in ['名称', '花费', '归因成交额', '投产比'] %}<th scope="col"><button type="button" data-col="{{ loop.index0 }}">{{ name }}</button></th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in table.rows %}
+          <tr><td data-value="{{ row.name }}">{{ row.name }}{% if row.detail %}<span class="subline">{{ row.detail }}</span>{% endif %}</td><td class="number" data-value="{{ row.charge if row.charge is not none else '' }}">{{ row.charge_label }}</td><td class="number" data-value="{{ row.sales if row.sales is not none else '' }}">{{ row.sales_label }}</td><td class="number" data-value="{{ row.roi if row.roi is not none else '' }}">{{ '%.2f'|format(row.roi) if row.roi is not none else '—' }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      <p class="hint" data-empty hidden>没有符合搜索条件的记录。</p>
+      {% else %}<p class="hint">{{ '当前数据没有符合条件的记录。' if table.present and table.complete else '暂无可展示的数据。' }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    <p class="hint">投产比是归因成交额除以广告花费，盈利还要看毛利、退款和其他成本。</p>
+  </section>
+  <section class="panel panel-section">
+    <h2>{{ 'Agent 诊断与优化动作' if has_analysis else '自动诊断与优化动作' }}</h2>
+    {% if diagnostics.summary %}<p>{{ diagnostics.summary }}</p>{% endif %}
+    {% if diagnostics.findings %}<ul>{% for item in diagnostics.findings %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+    {% if diagnostics.actions %}<h3>优化动作</h3><ul>{% for item in diagnostics.actions %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+    {% if masked_analysis %}<p class="hint">分享版已隐藏 Agent 诊断原文，本节展示规则诊断。</p>{% endif %}
+    {% if not has_analysis %}<p class="hint">可请 AI 助手结合历史趋势和业务变化补做归因分析。</p>{% endif %}
+  </section>
+  {% if warnings %}<section class="panel panel-section"><h2>数据缺项与口径</h2><ul>{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul></section>{% endif %}
+</main>
+<script>
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const filter = document.querySelector('#filter');
+const panelOf = tab => document.getElementById(tab.getAttribute('aria-controls'));
+function filterRows() {
+  const panel = panelOf(tabs.find(tab => tab.getAttribute('aria-selected') === 'true'));
+  const text = filter.value.trim().toLocaleLowerCase();
+  const rows = [...panel.querySelectorAll('tbody tr')];
+  for (const row of rows) row.hidden = !row.cells[0].textContent.toLocaleLowerCase().includes(text);
+  const empty = panel.querySelector('[data-empty]');
+  if (empty) empty.hidden = rows.some(row => !row.hidden);
+}
+function activate(selected) {
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    panelOf(tab).hidden = !active;
+  }
+  filterRows();
+}
+filter.addEventListener('input', filterRows);
+for (const [index, tab] of tabs.entries()) {
+  tab.addEventListener('click', () => activate(tab));
+  tab.addEventListener('keydown', event => {
+    const positions = { ArrowLeft:(index + tabs.length - 1) % tabs.length, ArrowRight:(index + 1) % tabs.length, Home:0, End:tabs.length - 1 };
+    if (!Object.hasOwn(positions, event.key)) return;
+    event.preventDefault();
+    const next = tabs[positions[event.key]];
+    activate(next);
+    next.focus();
+  });
+}
+for (const button of document.querySelectorAll('[data-col]')) {
+  button.addEventListener('click', () => {
+    const body = button.closest('table').tBodies[0];
+    const head = button.closest('th');
+    const desc = head.getAttribute('aria-sort') === 'ascending';
+    const col = Number(button.dataset.col);
+    for (const cell of head.parentElement.cells) cell.removeAttribute('aria-sort');
+    head.setAttribute('aria-sort', desc ? 'descending' : 'ascending');
+    const rows = [...body.rows].sort((a, b) => {
+      const x = a.cells[col].dataset.value;
+      const y = b.cells[col].dataset.value;
+      if (!x || !y) return Number(!x) - Number(!y);
+      return (desc ? -1 : 1) * (col ? Number(x) - Number(y) : x.localeCompare(y, 'zh-CN'));
+    });
+    body.append(...rows);
+  });
+}
+</script>
+</body>
+</html>

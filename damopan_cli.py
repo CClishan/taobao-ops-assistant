@@ -13,9 +13,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-import browser_cookie3
-from curl_cffi import requests
-
 API_HOST = "https://dmp.taobao.com"
 REFERER = "https://dmp.taobao.com/index_new.html#!/home-new/index"
 USER_AGENT = (
@@ -31,6 +28,8 @@ class RiskTriggered(RuntimeError):
 
 
 def load_cookies() -> dict[str, str]:
+    import browser_cookie3
+
     cookies: dict[str, str] = {}
     for domain in ("dmp.taobao.com", "taobao.com", "alimama.com"):
         try:
@@ -56,6 +55,8 @@ def api_call(
     headers: dict[str, str] | None = None,
     cookies: dict[str, str] | None = None,
 ) -> Any:
+    from curl_cffi import requests
+
     url = path if path.startswith("http") else f"{API_HOST}{path if path.startswith('/') else '/' + path}"
     parsed = urlparse(url)
     if parsed.netloc and parsed.netloc != "dmp.taobao.com":

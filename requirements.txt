@@ -1,2 +1,8 @@
 browser-cookie3>=0.20
 curl-cffi>=0.7
+websocket-client>=1.8
+mcp~=2.3
+# 表格导出和报告渲染
+openpyxl>=3.1
+Pillow>=10.0
+jinja2>=3.1
